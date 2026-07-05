@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SudAirOps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0A1440; --navy-mid:#122868; --indigo:#1E4FD6; --sky:#3B9FE0; --sky-soft:#EAF4FC;
+    --teal:#22B8A6; --coral:#E2694F; --bg:#F4F6FC; --panel:#FFFFFF; --ink:#111536; --ink-soft:#6C7290; --line:#E6E9F5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{ font-family:'Inter', sans-serif; background:var(--bg); color:var(--ink); }
+  a{ color:inherit; }
+  .site-mode{ display:none; }
+  .site-mode.active{ display:block; }
+
+  /* =================================================================
+     OPERATOR CONSOLE
+  ================================================================= */
+  #operatorMode .app{ display:grid; grid-template-columns: 260px 1fr; min-height:100vh; }
+  .sidebar{
+    background: linear-gradient(180deg, var(--navy-deep) 0%, var(--navy-mid) 55%, var(--indigo) 140%);
+    color:#fff; padding:28px 18px; display:flex; flex-direction:column; gap:6px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; padding:6px 10px 26px 10px; }
+  .brand-mark{
+    width:38px; height:38px; border-radius:11px; background: linear-gradient(135deg, var(--sky), var(--indigo));
+    display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0;
+    box-shadow: 0 4px 14px rgba(59,159,224,0.4);
+  }
+  .brand-text .name{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:16px; letter-spacing:0.2px; line-height:1.1; }
+  .brand-text .tag{ font-size:10px; letter-spacing:1.6px; color:var(--sky-soft); margin-top:3px; }
+  .console-label{ background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 12px; font-size:12.5px; color:#B7C4EE; margin-bottom:18px; }
+  .nav-item{
+    display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:10px; font-size:14px; font-weight:500;
+    color:#C2C9ED; cursor:pointer; transition: background 0.15s ease, color 0.15s ease; user-select:none;
+  }
+  .nav-item:hover{ background:rgba(255,255,255,0.06); color:#fff; }
+  .nav-item.active{ background: linear-gradient(90deg, var(--indigo), var(--sky)); color:#fff; box-shadow: 0 6px 16px rgba(30,79,214,0.4); }
+  .nav-item .ic{ font-size:16px; width:18px; text-align:center; }
+  .nav-divider{ height:1px; background:rgba(255,255,255,0.08); margin:10px 4px; }
+  .nav-foot{ margin-top:auto; padding:12px 14px; font-size:13px; color:#8E96C9; cursor:pointer; display:flex; align-items:center; gap:10px; }
+  .nav-foot:hover{ color:#fff; }
+
+  .main{ padding:32px 40px 56px 40px; max-width:1180px; }
+  .view{ display:none; }
+  .view.active{ display:block; }
+  .page-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:12px; }
+  .page-head h1{ font-family:'Space Grotesk', sans-serif; font-size:26px; letter-spacing:-0.2px; }
+  .page-head .sub{ color:var(--ink-soft); font-size:13.5px; margin-top:4px; }
+  .updated{ font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--ink-soft); background:#fff; border:1px solid var(--line); padding:7px 11px; border-radius:8px; }
+  .updated b{ color:var(--teal); }
+  .btn-primary{
+    background: linear-gradient(90deg, var(--indigo), var(--sky)); color:#fff; border:none; padding:10px 18px; border-radius:9px;
+    font-family:'Inter'; font-weight:600; font-size:13.5px; cursor:pointer; box-shadow: 0 6px 14px rgba(30,79,214,0.25);
+  }
+  .btn-primary:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:none; border:1px solid var(--line); color:var(--ink-soft); padding:10px 16px; border-radius:9px; font-family:'Inter'; font-weight:600; font-size:13.5px; cursor:pointer; }
+  .btn-ghost:hover{ background:var(--bg); }
+
+  .stats{ display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-bottom:30px; }
+  .stat-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px 18px; position:relative; overflow:hidden; }
+  .stat-card::before{ content:""; position:absolute; top:0; left:0; right:0; height:3px; background: var(--accent, var(--sky)); }
+  .stat-card .label{ font-size:10.5px; letter-spacing:1.4px; color:var(--ink-soft); font-weight:600; margin-bottom:12px; }
+  .flap-row{ display:flex; gap:4px; }
+  .flap{
+    background: var(--navy-deep); color:#fff; font-family:'JetBrains Mono', monospace; font-weight:700; font-size:26px;
+    width:30px; height:40px; border-radius:5px; display:flex; align-items:center; justify-content:center; position:relative;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.35);
+  }
+  .flap::after{ content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(0,0,0,0.45); }
+  .stat-delta{ margin-top:10px; font-size:12px; color:var(--teal); font-weight:600; }
+  .stat-delta.warn{ color:var(--coral); }
+
+  .panel{ background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .panel-head{ display:flex; align-items:center; justify-content:space-between; padding:20px 22px 16px 22px; flex-wrap:wrap; gap:12px; border-bottom:1px solid var(--line); }
+  .panel-head h2{ font-family:'Space Grotesk', sans-serif; font-size:17px; }
+  .panel-head-actions{ display:flex; align-items:center; gap:10px; }
+  .search-box{ display:flex; align-items:center; gap:8px; background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:8px 12px; font-size:13px; width:220px; }
+  .search-box input{ border:none; background:none; outline:none; font-family:'Inter'; font-size:13px; width:100%; color:var(--ink); }
+  table{ width:100%; border-collapse:collapse; }
+  thead th{ text-align:left; font-size:10.5px; letter-spacing:1.2px; color:var(--ink-soft); font-weight:600; padding:12px 22px; background:#FAFAFD; border-bottom:1px solid var(--line); }
+  tbody td{ padding:15px 22px; font-size:13.5px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:hover{ background:#FBFBFE; }
+  .flight-no{ font-family:'JetBrains Mono', monospace; font-weight:700; color:var(--indigo); letter-spacing:0.3px; }
+  .route{ display:flex; align-items:center; gap:8px; font-weight:600; }
+  .route .arrow{ color:var(--sky); font-size:12px; }
+  .duration{ color:var(--ink-soft); font-size:12px; display:block; margin-top:2px; }
+  .badge{ display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:20px; font-size:11.5px; font-weight:600; }
+  .badge .dot{ width:6px; height:6px; border-radius:50%; }
+  .badge.ontime, .badge.active-status, .badge.confirmed, .badge.paid{ background:rgba(34,184,166,0.12); color:#178A7C; }
+  .badge.ontime .dot, .badge.active-status .dot, .badge.confirmed .dot, .badge.paid .dot{ background:var(--teal); }
+  .badge.boarding, .badge.maintenance, .badge.pending{ background:rgba(59,159,224,0.14); color:#1C5F8C; }
+  .badge.boarding .dot, .badge.maintenance .dot, .badge.pending .dot{ background:var(--sky); }
+  .badge.delayed, .badge.grounded, .badge.cancelled, .badge.failed{ background:rgba(226,105,79,0.12); color:#B4402A; }
+  .badge.delayed .dot, .badge.grounded .dot, .badge.cancelled .dot, .badge.failed .dot{ background:var(--coral); }
+  .row-actions{ display:flex; gap:14px; }
+  .row-actions button{ background:none; border:none; cursor:pointer; font-size:13px; color:var(--ink-soft); font-family:'Inter'; font-weight:500; transition: color 0.15s; }
+  .row-actions button:hover{ color:var(--indigo); }
+  .row-actions button.danger:hover{ color:var(--coral); }
+
+  .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(10,20,64,0.45); align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .modal-overlay.open{ display:flex; }
+  .modal{ background:#fff; border-radius:16px; width:100%; max-width:460px; padding:26px 26px 22px 26px; box-shadow: 0 20px 60px rgba(10,20,64,0.25); }
+  .modal h3{ font-family:'Space Grotesk', sans-serif; font-size:18px; margin-bottom:18px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; }
+  .field input, .field select{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-family:'Inter'; font-size:13.5px; color:var(--ink); outline:none; background:var(--bg); }
+  .field input:focus, .field select:focus{ border-color:var(--indigo); }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; margin-top:18px; }
+  .empty-state{ padding:40px 22px; text-align:center; color:var(--ink-soft); font-size:13.5px; }
+  .progress-track{ background:var(--line); border-radius:20px; height:8px; width:160px; overflow:hidden; }
+  .progress-fill{ height:100%; border-radius:20px; background: linear-gradient(90deg, var(--indigo), var(--sky)); }
+  .price-input{ width:82px; padding:7px 9px; border:1px solid var(--line); border-radius:7px; font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--ink); background:var(--bg); outline:none; }
+  .price-input:focus{ border-color:var(--indigo); }
+  .report-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; display:flex; flex-direction:column; gap:10px; }
+  .report-card .ric{ font-size:22px; }
+  .report-card h4{ font-family:'Space Grotesk', sans-serif; font-size:15px; }
+  .report-card p{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; flex-grow:1; }
+  .export-row{ display:flex; gap:8px; }
+  .export-row button{ flex:1; background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:7px 0; font-size:11.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; }
+  .export-row button:hover{ border-color:var(--indigo); color:var(--indigo); }
+
+  @media (max-width: 880px){
+    #operatorMode .app{ grid-template-columns: 1fr; }
+    .sidebar{ display:none; }
+    .stats{ grid-template-columns: repeat(2,1fr); }
+    .main{ padding:20px; }
+    .field-row{ grid-template-columns:1fr; }
+  }
+
+  /* =================================================================
+     CUSTOMER SITE
+  ================================================================= */
+  .topbar{
+    background: linear-gradient(120deg, var(--navy-deep), var(--navy-mid) 60%, var(--indigo));
+    color:#fff; padding:20px 6vw; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;
+  }
+  .tabs{ display:flex; gap:6px; background:rgba(255,255,255,0.08); padding:5px; border-radius:12px; }
+  .tab-btn{ background:none; border:none; color:#C2C9ED; padding:9px 18px; border-radius:9px; font-family:'Inter'; font-weight:600; font-size:13.5px; cursor:pointer; transition: all 0.15s; }
+  .tab-btn.active{ background:#fff; color:var(--navy-deep); }
+  .hero{ padding:54px 6vw 40px 6vw; background: linear-gradient(180deg, var(--navy-mid) 0%, var(--bg) 100%); color:#fff; text-align:center; }
+  .hero .eyebrow{ font-size:12.5px; letter-spacing:2px; color:var(--sky-soft); font-weight:600; margin-bottom:10px; }
+  .hero h1{ font-family:'Space Grotesk', sans-serif; font-size:clamp(28px,4vw,42px); margin-bottom:10px; }
+  .hero p{ color:#C2C9ED; font-size:14.5px; max-width:520px; margin:0 auto; }
+  .cpage{ max-width:920px; margin:-30px auto 30px auto; padding:0 6vw; }
+  .cview{ display:none; }
+  .cview.active{ display:block; }
+  .search-panel{ background:var(--panel); border-radius:18px; box-shadow:0 20px 50px rgba(10,20,64,0.12); padding:26px; display:grid; grid-template-columns: 1fr 1fr 1fr auto; gap:14px; align-items:end; }
+  .cfield label{ display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:6px; letter-spacing:0.3px; }
+  .cfield select, .cfield input{ width:100%; padding:12px 13px; border:1px solid var(--line); border-radius:10px; font-family:'Inter'; font-size:14px; color:var(--ink); background:var(--bg); outline:none; }
+  .cfield select:focus, .cfield input:focus{ border-color:var(--indigo); }
+  .results{ margin-top:28px; display:flex; flex-direction:column; gap:12px; }
+  .section-label{ font-family:'Space Grotesk', sans-serif; font-size:15px; margin:26px 0 12px 0; color:var(--ink); }
+  .flight-card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .flight-card .fno{ font-family:'JetBrains Mono', monospace; font-weight:700; color:var(--indigo); font-size:13px; margin-bottom:4px; }
+  .flight-card .froute{ font-family:'Space Grotesk', sans-serif; font-size:18px; display:flex; align-items:center; gap:10px; }
+  .flight-card .froute .arrow{ color:var(--sky); }
+  .flight-card .meta{ color:var(--ink-soft); font-size:12.5px; margin-top:4px; }
+  .flight-card .price{ font-family:'Space Grotesk', sans-serif; font-size:20px; font-weight:700; color:var(--navy-deep); text-align:right; }
+  .flight-card .price span{ display:block; font-size:11px; font-weight:500; color:var(--ink-soft); }
+  .form-panel{ background:var(--panel); border-radius:18px; border:1px solid var(--line); padding:28px; }
+  .form-panel h2{ font-family:'Space Grotesk', sans-serif; font-size:19px; margin-bottom:4px; }
+  .form-panel .sub{ color:var(--ink-soft); font-size:13px; margin-bottom:22px; }
+  .cabin-options{ display:flex; gap:10px; margin-bottom:20px; }
+  .cabin-opt{ flex:1; border:1.5px solid var(--line); border-radius:10px; padding:12px; text-align:center; cursor:pointer; font-size:13px; font-weight:600; color:var(--ink-soft); }
+  .cabin-opt.selected{ border-color:var(--indigo); background:var(--sky-soft); color:var(--indigo); }
+  .form-actions{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+  .ticket{ background:var(--panel); border-radius:18px; box-shadow:0 20px 50px rgba(10,20,64,0.12); overflow:hidden; display:flex; max-width:640px; margin:0 auto; }
+  .ticket-main{ flex:1; padding:26px 24px; }
+  .ticket-stub{ width:170px; background: linear-gradient(180deg, var(--navy-deep), var(--indigo)); color:#fff; padding:24px 18px; position:relative; display:flex; flex-direction:column; justify-content:space-between; }
+  .ticket-perforation{ position:relative; }
+  .ticket-perforation::before, .ticket-perforation::after{ content:""; position:absolute; width:22px; height:22px; background:var(--bg); border-radius:50%; top:50%; transform:translateY(-50%); }
+  .ticket-perforation::before{ left:-11px; }
+  .ticket-perforation::after{ right:-11px; }
+  .ticket-dash{ border-left:2px dashed rgba(255,255,255,0.35); }
+  .ticket-code{ font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:1px; writing-mode:vertical-rl; text-orientation:mixed; opacity:0.7; }
+  .ticket-header{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:18px; }
+  .ticket-header .ref{ font-family:'JetBrains Mono', monospace; color:var(--indigo); font-weight:700; font-size:15px; }
+  .ticket-header .ref-label{ font-size:10px; color:var(--ink-soft); letter-spacing:1px; }
+  .ticket-route{ font-family:'Space Grotesk', sans-serif; font-size:26px; display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .ticket-route .arrow{ color:var(--sky); font-size:18px; }
+  .ticket-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+  .ticket-grid .item .lab{ font-size:10px; letter-spacing:1px; color:var(--ink-soft); margin-bottom:3px; }
+  .ticket-grid .item .val{ font-family:'JetBrains Mono', monospace; font-weight:600; font-size:14px; }
+  .checkin-form{ max-width:420px; margin:0 auto; background:var(--panel); border-radius:18px; border:1px solid var(--line); padding:28px; box-shadow:0 20px 50px rgba(10,20,64,0.1); }
+  .checkin-form h2{ font-family:'Space Grotesk', sans-serif; font-size:19px; margin-bottom:6px; text-align:center; }
+  .checkin-form .sub{ color:var(--ink-soft); font-size:13px; margin-bottom:22px; text-align:center; }
+  .error-msg{ color:var(--coral); font-size:12.5px; margin-top:10px; text-align:center; display:none; }
+  .error-msg.show{ display:block; }
+  .site-footer{ text-align:center; padding:26px; font-size:12px; color:var(--ink-soft); }
+  .site-footer a{ color:var(--indigo); font-weight:600; cursor:pointer; }
+
+  /* ---------- UTILITY BAR ---------- */
+  .utility-bar{
+    background:var(--navy-deep); color:#B7C4EE; font-size:11.5px;
+    padding:8px 6vw; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+  }
+  .utility-right{ display:flex; gap:18px; }
+  .utility-right a{ color:#B7C4EE; cursor:pointer; text-decoration:none; }
+  .utility-right a:hover{ color:#fff; }
+
+  /* ---------- MAIN NAV ---------- */
+  .main-nav{
+    background:#fff; border-bottom:1px solid var(--line); padding:16px 6vw;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; position:relative; z-index:5;
+  }
+  .main-nav-links{ display:flex; gap:28px; flex-wrap:wrap; }
+  .main-nav-links a{ font-size:13.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; text-decoration:none; padding-bottom:4px; border-bottom:2px solid transparent; }
+  .main-nav-links a:hover, .main-nav-links a.mnav-active{ color:var(--indigo); border-bottom-color:var(--indigo); }
+
+  /* ---------- HERO (KQ style) ---------- */
+  .hero-kq{
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(59,159,224,0.35), transparent 55%),
+      radial-gradient(ellipse at 80% 0%, rgba(232,162,78,0.18), transparent 50%),
+      linear-gradient(120deg, var(--navy-deep) 0%, var(--navy-mid) 55%, var(--indigo) 130%);
+    color:#fff; padding:70px 6vw 130px 6vw; text-align:center; position:relative; overflow:hidden;
+  }
+  .hero-kq-inner{ max-width:640px; margin:0 auto; position:relative; z-index:2; }
+  .hero-kq .eyebrow{ font-size:12.5px; letter-spacing:2.5px; color:var(--sky-soft); font-weight:700; margin-bottom:14px; }
+  .hero-kq h1{ font-family:'Space Grotesk', sans-serif; font-size:clamp(30px,4.2vw,46px); line-height:1.15; margin-bottom:14px; }
+  .hero-kq p{ color:#C2C9ED; font-size:15px; }
+
+  /* ---------- FLOATING SEARCH WIDGET ---------- */
+  .widget-page{ margin-top:-96px; margin-bottom:50px; position:relative; z-index:4; }
+  .search-widget{ background:var(--panel); border-radius:18px; box-shadow:0 25px 60px rgba(10,20,64,0.22); padding:8px; }
+  .widget-tabs{ display:flex; gap:4px; padding:8px 8px 0 8px; }
+  .wtab-btn{
+    flex:1; background:none; border:none; padding:13px 10px; border-radius:10px 10px 0 0;
+    font-family:'Inter'; font-weight:600; font-size:13.5px; color:var(--ink-soft); cursor:pointer; transition: all 0.15s;
+  }
+  .wtab-btn.active{ background:var(--sky-soft); color:var(--indigo); }
+  .wtab-panel{ display:none; padding:22px; }
+  .wtab-panel.active{ display:block; }
+
+  /* ---------- DESTINATIONS ---------- */
+  .dest-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:16px; margin:18px 0 40px 0; }
+  .dest-card{
+    border-radius:16px; overflow:hidden; position:relative; height:150px; display:flex; align-items:flex-end;
+    padding:16px; color:#fff; cursor:pointer; transition:transform 0.15s;
+  }
+  .dest-card:hover{ transform:translateY(-3px); }
+  .dest-card .code{ position:absolute; top:14px; right:16px; font-family:'JetBrains Mono', monospace; font-size:11px; opacity:0.85; letter-spacing:1px; }
+  .dest-card .city{ font-family:'Space Grotesk', sans-serif; font-size:17px; font-weight:700; position:relative; z-index:2; }
+  .dest-card .from{ font-size:11px; opacity:0.85; position:relative; z-index:2; }
+
+  /* ---------- DEALS ---------- */
+  .deals-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:16px; margin:18px 0 44px 0; }
+  .deal-card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .deal-card .droute{ font-family:'Space Grotesk', sans-serif; font-size:16px; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .deal-card .droute .arrow{ color:var(--sky); }
+  .deal-card .dprice{ font-family:'Space Grotesk', sans-serif; font-size:24px; font-weight:700; color:var(--indigo); }
+  .deal-card .dprice span{ font-size:11px; font-weight:500; color:var(--ink-soft); display:block; }
+  .deal-card .btn-primary{ width:100%; margin-top:14px; padding:10px; font-size:12.5px; }
+
+  /* ---------- FOOTER ---------- */
+  .footer-kq{ background:var(--navy-deep); color:#9BA3D4; padding:44px 6vw 20px 6vw; }
+  .footer-grid{ display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:30px; max-width:1180px; margin:0 auto 30px auto; }
+  .footer-col h5{ color:#fff; font-size:13px; margin-bottom:14px; font-family:'Space Grotesk', sans-serif; }
+  .footer-col a{ display:block; font-size:12.5px; color:#9BA3D4; text-decoration:none; margin-bottom:10px; cursor:pointer; }
+  .footer-col a:hover{ color:#fff; }
+  .footer-col p{ font-size:12px; line-height:1.6; }
+  .footer-bottom{ text-align:center; font-size:11.5px; padding-top:18px; border-top:1px solid rgba(255,255,255,0.08); max-width:1180px; margin:0 auto; }
+  .footer-bottom a{ color:var(--sky); font-weight:600; cursor:pointer; }
+
+  /* ---------- REWARDS ---------- */
+  .rewards-band{
+    background: linear-gradient(160deg, var(--navy-deep), var(--navy-mid) 60%, var(--indigo));
+    color:#fff; padding:50px 0 56px 0; margin-bottom:6px;
+  }
+  .rewards-head{ text-align:center; max-width:560px; margin:0 auto 34px auto; }
+  .rewards-head h2{ font-family:'Space Grotesk', sans-serif; font-size:clamp(22px,3vw,30px); margin:8px 0 10px 0; }
+  .rewards-head p{ color:#C2C9ED; font-size:13.5px; }
+  .tier-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:36px; }
+  .tier-card{ background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:20px; }
+  .tier-card.featured{ background:rgba(59,159,224,0.18); border-color:var(--sky); }
+  .tier-name{ font-family:'Space Grotesk', sans-serif; font-size:16px; margin-bottom:4px; }
+  .tier-range{ font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--sky-soft); margin-bottom:12px; }
+  .tier-card ul{ list-style:none; padding:0; }
+  .tier-card li{ font-size:12px; color:#D8DDF5; margin-bottom:6px; padding-left:14px; position:relative; }
+  .tier-card li::before{ content:"✓"; position:absolute; left:0; color:var(--teal); }
+  .rewards-lookup{ background:#fff; border-radius:18px; padding:28px; max-width:520px; margin:0 auto; color:var(--ink); }
+  .rewards-lookup h3{ font-family:'Space Grotesk', sans-serif; font-size:17px; text-align:center; }
+  .rewards-lookup .sub{ color:var(--ink-soft); font-size:12.5px; text-align:center; margin-top:4px; }
+  .points-card{ margin-top:18px; background:var(--sky-soft); border-radius:14px; padding:18px; text-align:center; }
+  .points-card .pts{ font-family:'Space Grotesk', sans-serif; font-size:30px; font-weight:700; color:var(--indigo); }
+  .points-card .tier-badge{ display:inline-block; margin-top:6px; padding:5px 14px; border-radius:20px; background:var(--indigo); color:#fff; font-size:11.5px; font-weight:700; }
+  .points-progress{ background:#fff; border-radius:20px; height:8px; margin-top:14px; overflow:hidden; }
+  .points-progress-fill{ height:100%; background:linear-gradient(90deg,var(--indigo),var(--sky)); border-radius:20px; }
+  .points-next{ font-size:11.5px; color:var(--ink-soft); margin-top:8px; }
+
+  /* ---------- HELP CENTRE ---------- */
+  .help-layout{ display:grid; grid-template-columns:1fr 280px; gap:20px; margin:18px 0 44px 0; align-items:start; }
+  .faq-item{ background:var(--panel); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+  .faq-q{ padding:16px 18px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; font-weight:600; font-size:13.5px; }
+  .faq-q .chev{ transition:transform 0.2s; color:var(--ink-soft); }
+  .faq-item.open .faq-q .chev{ transform:rotate(180deg); }
+  .faq-a{ max-height:0; overflow:hidden; transition:max-height 0.25s ease; }
+  .faq-item.open .faq-a{ max-height:220px; }
+  .faq-a p{ padding:0 18px 16px 18px; font-size:13px; color:var(--ink-soft); line-height:1.6; }
+  .contact-card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px; position:sticky; top:20px; }
+  .contact-card h4{ font-family:'Space Grotesk', sans-serif; font-size:15px; margin-bottom:14px; }
+  .contact-row{ display:flex; gap:10px; align-items:center; font-size:13px; color:var(--ink-soft); margin-bottom:12px; }
+
+  @media (max-width: 760px){
+    .search-panel{ grid-template-columns:1fr; }
+    .ticket{ flex-direction:column-reverse; max-width:360px; }
+    .ticket-stub{ width:auto; flex-direction:row; justify-content:space-between; align-items:center; }
+    .ticket-dash{ display:none; }
+    .footer-grid{ grid-template-columns:1fr 1fr; }
+    .main-nav-links{ display:none; }
+    .tier-grid{ grid-template-columns:repeat(2,1fr); }
+    .help-layout{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================================================================
+     OPERATOR CONSOLE
+================================================================= -->
+<div class="site-mode active" id="operatorMode">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✈️</div>
+        <div class="brand-text"><div class="name">SudAirOps</div><div class="tag">CONNECTING SKIES. SIMPLIFYING OPERATIONS.</div></div>
+      </div>
+      <div class="console-label">Operator Console</div>
+
+      <div class="nav-item" data-view="dashboard"><span class="ic">📊</span> Dashboard</div>
+      <div class="nav-item active" data-view="flights"><span class="ic">🗓</span> Flight Schedules</div>
+      <div class="nav-item" data-view="fleet"><span class="ic">🛩</span> Fleet Management</div>
+      <div class="nav-item" data-view="pricing"><span class="ic">💲</span> Dynamic Pricing</div>
+      <div class="nav-item" data-view="bookings"><span class="ic">📋</span> Booking Logs</div>
+      <div class="nav-item" data-view="passengers"><span class="ic">👤</span> Passengers</div>
+      <div class="nav-item" data-view="tracking"><span class="ic">📡</span> Flight Tracking</div>
+      <div class="nav-item" data-view="reports"><span class="ic">📈</span> Reports</div>
+
+      <div class="nav-divider"></div>
+      <div class="nav-foot" id="goToCustomerBtn"><span>↗</span> View customer site</div>
+    </aside>
+
+    <main class="main">
+
+      <section class="view" id="view-dashboard">
+        <div class="page-head">
+          <div><h1>Dashboard</h1><div class="sub">Network overview for SudAirOps operations</div></div>
+          <div class="updated">TODAY · <b>04 Jul 2026</b></div>
+        </div>
+        <div class="stats">
+          <div class="stat-card" style="--accent:var(--sky)"><div class="label">TOTAL FLIGHTS</div><div class="flap-row" id="dash-flap-total"></div><div class="stat-delta">Across the full network</div></div>
+          <div class="stat-card" style="--accent:var(--teal)"><div class="label">TOTAL BOOKINGS</div><div class="flap-row" id="dash-flap-bookings"></div><div class="stat-delta">From operator &amp; website</div></div>
+          <div class="stat-card" style="--accent:var(--indigo)"><div class="label">AIRCRAFT AVAILABLE</div><div class="flap-row" id="dash-flap-fleet"></div><div class="stat-delta">Ready for dispatch</div></div>
+          <div class="stat-card" style="--accent:var(--coral)"><div class="label">TOTAL REVENUE</div><div class="flap-row" id="dash-flap-revenue"></div><div class="stat-delta">USD, all bookings</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Flight Status Summary</h2></div>
+          <div id="dashStatusSummary" class="empty-state">Loading…</div>
+        </div>
+      </section>
+
+      <section class="view active" id="view-flights">
+        <div class="page-head">
+          <div><h1>Flight Schedules</h1><div class="sub">All active and upcoming routes across the SudAirOps network</div></div>
+          <div class="updated">LIVE · Board updated <b>2 min ago</b></div>
+        </div>
+        <div class="stats">
+          <div class="stat-card" style="--accent:var(--sky)"><div class="label">TOTAL FLIGHTS</div><div class="flap-row" id="flap-total"></div><div class="stat-delta" id="delta-total">—</div></div>
+          <div class="stat-card" style="--accent:var(--teal)"><div class="label">ON-TIME TODAY</div><div class="flap-row" id="flap-ontime"></div><div class="stat-delta">92% on-time rate</div></div>
+          <div class="stat-card" style="--accent:var(--indigo)"><div class="label">AIRCRAFT AVAILABLE</div><div class="flap-row" id="flap-fleet"></div><div class="stat-delta">3 in maintenance</div></div>
+          <div class="stat-card" style="--accent:var(--coral)"><div class="label">DELAYED</div><div class="flap-row" id="flap-delayed"></div><div class="stat-delta warn" id="delta-delayed">—</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>All Flight Schedules</h2>
+            <div class="panel-head-actions">
+              <div class="search-box"><span>🔍</span><input id="searchInput" type="text" placeholder="Search flight or route…"></div>
+              <button class="btn-primary" id="addFlightBtn">+ Add Flight</button>
+            </div>
+          </div>
+          <table><thead><tr><th>Flight #</th><th>Route</th><th>Departs</th><th>Status</th><th>Actions</th></tr></thead><tbody id="flightBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-fleet">
+        <div class="page-head"><div><h1>Fleet Management</h1><div class="sub">Aircraft status and maintenance across the SudAirOps fleet</div></div><div class="updated">FLEET SIZE · <b id="fleetCountLabel">—</b> aircraft</div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>All Aircraft</h2><div class="search-box"><span>🔍</span><input id="fleetSearchInput" type="text" placeholder="Search aircraft or model…"></div></div>
+          <table><thead><tr><th>Aircraft</th><th>Model</th><th>Capacity</th><th>Status</th><th>Last Maintenance</th></tr></thead><tbody id="fleetBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-pricing">
+        <div class="page-head"><div><h1>Dynamic Pricing</h1><div class="sub">Adjust fares per cabin class and seasonal multipliers</div></div><div class="updated">RULES ACTIVE · <b id="pricingCountLabel">—</b> flights</div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Fare Rules by Flight</h2></div>
+          <table><thead><tr><th>Flight</th><th>Economy</th><th>Business</th><th>First</th><th>Weekend</th><th>Holiday</th></tr></thead><tbody id="pricingBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-bookings">
+        <div class="page-head"><div><h1>Booking Logs</h1><div class="sub">Passenger bookings from the operator console and the public website</div></div><div class="updated">TOTAL · <b id="bookingCountLabel">—</b> bookings</div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>All Bookings</h2><div class="search-box"><span>🔍</span><input id="bookingSearchInput" type="text" placeholder="Search passenger or flight…"></div></div>
+          <table><thead><tr><th>Booking ID</th><th>Passenger</th><th>Flight</th><th>Seat</th><th>Amount</th><th>Payment</th><th>Source</th></tr></thead><tbody id="bookingBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-passengers">
+        <div class="page-head"><div><h1>Passengers</h1><div class="sub">Passenger profiles and travel history</div></div><div class="updated">TOTAL · <b id="passengerCountLabel">—</b> profiles</div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Passenger Directory</h2><div class="search-box"><span>🔍</span><input id="passengerSearchInput" type="text" placeholder="Search by name or passport…"></div></div>
+          <table><thead><tr><th>Name</th><th>Passport #</th><th>Contact</th><th>Nationality</th><th>Trips Taken</th></tr></thead><tbody id="passengerBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-tracking">
+        <div class="page-head"><div><h1>Flight Tracking</h1><div class="sub">Real-time status across every stage of flight</div></div><div class="updated">LIVE · <b>Auto-refreshing</b></div></div>
+        <div class="panel">
+          <div class="panel-head"><h2>Status Board</h2></div>
+          <table><thead><tr><th>Flight #</th><th>Route</th><th>Stage</th><th>Progress</th></tr></thead><tbody id="trackingBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="view" id="view-reports">
+        <div class="page-head"><div><h1>Reports</h1><div class="sub">Generate and export operational reports</div></div></div>
+        <div class="stats" id="reportsCards"></div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ================================================================
+     CUSTOMER SITE
+================================================================= -->
+<div class="site-mode" id="customerMode">
+
+  <!-- Utility bar -->
+  <div class="utility-bar">
+    <div class="utility-left">🌐 EN &nbsp;·&nbsp; USD $</div>
+    <div class="utility-right">
+      <a id="utilManageLink">Manage Booking</a>
+      <a id="utilRewardsLink">SudAirOps Rewards</a>
+      <a id="utilHelpLink">Help Centre</a>
+    </div>
+  </div>
+
+  <!-- Main nav -->
+  <div class="main-nav">
+    <div class="brand">
+      <div class="brand-mark">✈️</div>
+      <div class="brand-text"><div class="name">SudAirOps</div><div class="tag">CONNECTING SKIES. SIMPLIFYING OPERATIONS.</div></div>
+    </div>
+    <div class="main-nav-links">
+      <a class="mnav-active" id="navBookLink">Book</a>
+      <a id="navDestinationsLink">Destinations</a>
+      <a id="navDealsLink">Deals</a>
+      <a id="navRewardsLink">Rewards</a>
+      <a id="navCheckinLink">Check-in</a>
+      <a id="navStatusLink">Flight Status</a>
+    </div>
+    <button class="btn-primary" id="navBookNowBtn">Book Now</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero-kq" id="heroSection">
+    <div class="hero-kq-inner">
+      <div class="eyebrow">CONNECTING SKIES. SIMPLIFYING OPERATIONS.</div>
+      <h1 id="heroTitle">Africa is calling.<br>Answer it with SudAirOps.</h1>
+      <p id="heroSub">Search live routes, pick your seat, and get your ticket in minutes — from wherever you are.</p>
+    </div>
+  </div>
+
+  <!-- Floating tabbed search widget -->
+  <div class="cpage widget-page" id="widgetPageAnchor">
+    <div class="search-widget">
+      <div class="widget-tabs">
+        <button class="wtab-btn active" data-wtab="book">🎫 Book a Flight</button>
+        <button class="wtab-btn" data-wtab="checkin">✅ Check-in</button>
+        <button class="wtab-btn" data-wtab="status">📡 Flight Status</button>
+      </div>
+
+      <!-- BOOK TAB -->
+      <div class="wtab-panel active" id="wtab-book">
+        <div class="search-panel" id="searchStep">
+          <div class="cfield"><label>From</label><select id="s_from"></select></div>
+          <div class="cfield"><label>To</label><select id="s_to"></select></div>
+          <div class="cfield"><label>Travel date</label><input type="date" id="s_date"></div>
+          <button class="btn-primary" id="searchFlightsBtn">Search Flights</button>
+        </div>
+
+        <div id="resultsStep" style="display:none;">
+          <div class="section-label">Available flights</div>
+          <div class="results" id="resultsList"></div>
+          <div style="margin-top:18px;"><button class="btn-ghost" id="backToSearchBtn">← Modify search</button></div>
+        </div>
+
+        <div id="passengerStep" style="display:none;">
+          <div class="form-panel">
+            <h2 id="passengerFlightTitle">Passenger details</h2>
+            <div class="sub" id="passengerFlightSub"></div>
+            <div class="field-row">
+              <div class="cfield"><label>Full name</label><input type="text" id="p_name" placeholder="As shown on your ID"></div>
+              <div class="cfield"><label>Email</label><input type="email" id="p_email" placeholder="you@example.com"></div>
+            </div>
+            <div class="field-row">
+              <div class="cfield"><label>Phone</label><input type="tel" id="p_phone" placeholder="+211 9X XXX XXXX"></div>
+              <div class="cfield"><label>Passport / ID number</label><input type="text" id="p_passport" placeholder="R00XXXXXX"></div>
+            </div>
+            <label style="display:block; font-size:11.5px; font-weight:600; color:var(--ink-soft); margin-bottom:8px;">Cabin class</label>
+            <div class="cabin-options">
+              <div class="cabin-opt selected" data-cabin="Economy">Economy</div>
+              <div class="cabin-opt" data-cabin="Business">Business</div>
+              <div class="cabin-opt" data-cabin="First">First</div>
+            </div>
+            <div class="form-actions">
+              <button class="btn-ghost" id="backToResultsBtn">← Back</button>
+              <button class="btn-primary" id="confirmBookingBtn">Confirm &amp; Book</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="confirmationStep" style="display:none;">
+          <div class="section-label" style="text-align:center;">You're booked ✈️</div>
+          <div class="ticket" id="ticketCard"></div>
+          <div style="text-align:center; margin-top:22px;"><button class="btn-ghost" id="bookAnotherBtn">Book another flight</button></div>
+        </div>
+      </div>
+
+      <!-- CHECK-IN TAB -->
+      <div class="wtab-panel" id="wtab-checkin">
+        <div class="checkin-form" id="checkinFormWrap">
+          <h2>Online check-in</h2>
+          <div class="sub">Opens 24 hours before departure. Enter your details to get your boarding pass.</div>
+          <div class="cfield" style="margin-bottom:14px;"><label>Booking reference</label><input type="text" id="c_ref" placeholder="e.g. BK-1001"></div>
+          <div class="cfield" style="margin-bottom:18px;"><label>Last name</label><input type="text" id="c_lastname" placeholder="As shown on your booking"></div>
+          <button class="btn-primary" id="checkinBtn" style="width:100%;">Check In</button>
+          <div class="error-msg" id="checkinError">We couldn't find that booking. Check your reference and last name, then try again.</div>
+        </div>
+
+        <div id="boardingPassStep" style="display:none;">
+          <div class="section-label" style="text-align:center;">Boarding pass</div>
+          <div class="ticket" id="boardingPassCard"></div>
+          <div style="text-align:center; margin-top:22px; display:flex; gap:10px; justify-content:center;">
+            <button class="btn-ghost" onclick="window.print()">Print / Save pass</button>
+            <button class="btn-ghost" id="checkinAnotherBtn">Check in another booking</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLIGHT STATUS TAB -->
+      <div class="wtab-panel" id="wtab-status">
+        <div class="search-panel" style="grid-template-columns:1fr auto;">
+          <div class="cfield"><label>Flight number</label><input type="text" id="status_no" placeholder="e.g. SD107"></div>
+          <button class="btn-primary" id="statusLookupBtn">Track Flight</button>
+        </div>
+        <div id="statusResult" style="margin-top:22px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popular destinations -->
+  <div class="cpage">
+    <div class="section-label" style="font-size:19px;">Popular destinations</div>
+    <div class="dest-grid" id="destGrid"></div>
+  </div>
+
+  <!-- Deals -->
+  <div class="cpage">
+    <div class="section-label" style="font-size:19px;">Latest fare deals</div>
+    <div class="deals-grid" id="dealsGrid"></div>
+  </div>
+
+  <!-- SudAirOps Rewards -->
+  <div class="rewards-band" id="rewardsSection">
+    <div class="cpage">
+      <div class="rewards-head">
+        <div class="eyebrow" style="color:var(--sky-soft);">SUDAIROPS REWARDS</div>
+        <h2>Earn points every time you fly</h2>
+        <p>1 point for every $1 spent. Points never expire and unlock better perks the more you fly with us.</p>
+      </div>
+
+      <div class="tier-grid">
+        <div class="tier-card">
+          <div class="tier-name">🥉 Bronze</div>
+          <div class="tier-range">0 – 999 pts</div>
+          <ul><li>Priority reservations</li><li>SudAirOps newsletter &amp; fare alerts</li></ul>
+        </div>
+        <div class="tier-card">
+          <div class="tier-name">🥈 Silver</div>
+          <div class="tier-range">1,000 – 4,999 pts</div>
+          <ul><li>Free seat selection</li><li>5% bonus points on bookings</li></ul>
+        </div>
+        <div class="tier-card featured">
+          <div class="tier-name">🥇 Gold</div>
+          <div class="tier-range">5,000 – 14,999 pts</div>
+          <ul><li>Extra baggage allowance</li><li>Priority check-in &amp; boarding</li><li>10% bonus points</li></ul>
+        </div>
+        <div class="tier-card">
+          <div class="tier-name">💎 Platinum</div>
+          <div class="tier-range">15,000+ pts</div>
+          <ul><li>Lounge access</li><li>Complimentary upgrades when available</li><li>15% bonus points</li></ul>
+        </div>
+      </div>
+
+      <div class="rewards-lookup">
+        <h3>Check your points balance</h3>
+        <div class="sub">Enter the details from any of your SudAirOps bookings to see your points and tier.</div>
+        <div class="field-row" style="margin-top:16px;">
+          <div class="cfield"><label>Booking reference</label><input type="text" id="r_ref" placeholder="e.g. BK-1001"></div>
+          <div class="cfield"><label>Last name</label><input type="text" id="r_lastname" placeholder="As shown on your booking"></div>
+        </div>
+        <button class="btn-primary" id="rewardsLookupBtn" style="width:100%; margin-top:6px;">Check My Points</button>
+        <div class="error-msg" id="rewardsError">We couldn't find a booking with that reference and last name.</div>
+        <div id="rewardsResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Centre -->
+  <div class="cpage" id="helpSection">
+    <div class="section-label" style="font-size:19px;">Help Centre</div>
+    <div class="help-layout">
+      <div class="faq-list" id="faqList"></div>
+      <div class="contact-card">
+        <h4>Still need help?</h4>
+        <div class="contact-row">📞 <span>+211 92 000 1122</span></div>
+        <div class="contact-row">✉️ <span>support@sudairops.example</span></div>
+        <div class="contact-row">🕐 <span>Mon–Sat, 7am–8pm EAT</span></div>
+        <button class="btn-ghost" style="width:100%; margin-top:14px;" onclick="switchWidgetTab('checkin')">Go to Check-in</button>
+        <button class="btn-ghost" style="width:100%; margin-top:10px;" onclick="switchWidgetTab('status')">Track a Flight</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer-kq">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <div class="brand-text" style="margin-bottom:10px;"><div class="name" style="color:#fff;">SudAirOps</div><div class="tag">CONNECTING SKIES. SIMPLIFYING OPERATIONS.</div></div>
+        <p>Connecting South Sudan and the region to the world, with warmth and reliability at every step.</p>
+      </div>
+      <div class="footer-col"><h5>Company</h5><a id="footAboutLink">About SudAirOps</a><a id="footCareersLink">Careers</a><a id="footNewsroomLink">Newsroom</a><a id="footSustainabilityLink">Sustainability</a></div>
+      <div class="footer-col"><h5>Support</h5><a id="footManageLink">Manage Booking</a><a id="footCheckinLink">Check-in</a><a id="footStatusLink">Flight Status</a><a id="footBaggageLink">Baggage Policy</a></div>
+      <div class="footer-col"><h5>Legal</h5><a id="footConditionsLink">Conditions of Carriage</a><a id="footPrivacyLink">Privacy Policy</a><a id="footCookieLink">Cookie Policy</a></div>
+    </div>
+    <div class="footer-bottom">© 2026 SudAirOps · Operator? <a id="goToOperatorBtn">Open Operator Console</a></div>
+  </div>
+</div>
+
+<!-- ================= INFO MODAL (footer: Company / Legal / Baggage) ================= -->
+<div class="modal-overlay" id="infoModalOverlay">
+  <div class="modal" style="max-width:560px;">
+    <h3 id="infoModalTitle">Title</h3>
+    <div id="infoModalBody" style="font-size:13.5px; color:var(--ink-soft); line-height:1.7; max-height:60vh; overflow-y:auto;"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-primary" id="closeInfoModalBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FLIGHT MODAL (operator) ================= -->
+<div class="modal-overlay" id="flightModalOverlay">
+  <div class="modal">
+    <h3 id="flightModalTitle">Add Flight</h3>
+    <form id="flightForm">
+      <div class="field"><label>Flight Number</label><input type="text" id="f_no" placeholder="SD109" required></div>
+      <div class="field-row">
+        <div class="field"><label>Origin (code)</label><input type="text" id="f_from" placeholder="JUB" maxlength="4" required></div>
+        <div class="field"><label>Destination (code)</label><input type="text" id="f_to" placeholder="NBO" maxlength="4" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Departure time</label><input type="time" id="f_time" required></div>
+        <div class="field"><label>Duration</label><input type="text" id="f_dur" placeholder="1h 30m" required></div>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="f_status"><option value="ontime">On Time</option><option value="boarding">Boarding</option><option value="delayed">Delayed</option></select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="cancelFlightBtn">Cancel</button>
+        <button type="submit" class="btn-primary">Save Flight</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   SHARED DATA — single source of truth for both the console and site
+===================================================================== */
+let flights = [
+  { no:"SD101", from:"JFK", to:"LHR", dur:"7h 0m",   time:"08:00", status:"ontime",  eco:640, biz:1420, first:2890 },
+  { no:"SD102", from:"DXB", to:"SIN", dur:"13h 0m",  time:"10:30", status:"boarding",eco:790, biz:1690, first:3200 },
+  { no:"SD203", from:"LHR", to:"CDG", dur:"8h 0m",   time:"09:15", status:"ontime",  eco:210, biz:520,  first:990  },
+  { no:"SD204", from:"FRA", to:"LHR", dur:"3h 0m",   time:"13:15", status:"delayed", eco:180, biz:410,  first:780  },
+  { no:"SD305", from:"HKG", to:"NRT", dur:"10h 0m",  time:"11:40", status:"delayed", eco:520, biz:1120, first:2140 },
+  { no:"SD306", from:"LAX", to:"JFK", dur:"5h 0m",   time:"16:05", status:"ontime",  eco:390, biz:880,  first:1650 },
+  { no:"SD107", from:"JUB", to:"NBO", dur:"1h 30m",  time:"08:00", status:"ontime",  eco:180, biz:340,  first:610  },
+  { no:"SD108", from:"JUB", to:"KLA", dur:"2h 10m",  time:"10:30", status:"boarding",eco:210, biz:390,  first:690  },
+  { no:"SD407", from:"CDG", to:"DXB", dur:"6h 30m",  time:"14:20", status:"ontime",  eco:450, biz:990,  first:1880 },
+  { no:"SD408", from:"SIN", to:"HKG", dur:"4h 0m",   time:"18:00", status:"ontime",  eco:310, biz:690,  first:1290 },
+  { no:"SD509", from:"NRT", to:"LAX", dur:"9h 40m",  time:"12:10", status:"boarding",eco:610, biz:1340, first:2560 },
+  { no:"SD510", from:"JFK", to:"DXB", dur:"12h 15m", time:"20:45", status:"ontime",  eco:720, biz:1580, first:3010 },
+];
+
+// Unified booking schema used by BOTH the operator Booking Logs page and the
+// customer booking/check-in flow: { ref, name, lastname, flightNo, cabin, seat, amount, payment, source, date }
+function daysAgo(n){ return new Date(Date.now() - n*86400000).toISOString().slice(0,10); }
+let bookings = [
+  { ref:"BK-1001", name:"Along Paul",      lastname:"Paul", flightNo:"SD107", cabin:"Economy", seat:"14A", amount:180, payment:"paid",    source:"Website",  date:daysAgo(1) },
+  { ref:"BK-1002", name:"Nyandeng Deng",   lastname:"Deng", flightNo:"SD108", cabin:"Business", seat:"08C", amount:390, payment:"paid",   source:"Website",  date:daysAgo(2) },
+  { ref:"BK-1003", name:"James Oduya",     lastname:"Oduya",flightNo:"SD101", cabin:"Economy", seat:"22F", amount:640, payment:"pending", source:"Operator", date:daysAgo(3) },
+  { ref:"BK-1004", name:"Grace Ayen",      lastname:"Ayen", flightNo:"SD204", cabin:"Economy", seat:"03B", amount:180, payment:"paid",    source:"Operator", date:daysAgo(4) },
+  { ref:"BK-1005", name:"Peter Lokolong",  lastname:"Lokolong", flightNo:"SD305", cabin:"Business", seat:"17D", amount:1120, payment:"failed", source:"Operator", date:daysAgo(6) },
+  { ref:"BK-1006", name:"Achol Malual",    lastname:"Malual", flightNo:"SD306", cabin:"Economy", seat:"11A", amount:390, payment:"paid",  source:"Operator", date:daysAgo(9) },
+];
+
+const fleet = [
+  { tail:"5Y-SBA", model:"Boeing 737-800", capacity:189, status:"active-status", maint:"12 Jun 2026" },
+  { tail:"5Y-SBB", model:"Airbus A320",    capacity:180, status:"active-status", maint:"28 May 2026" },
+  { tail:"5Y-SBC", model:"Dash-8 Q400",    capacity:78,  status:"maintenance",   maint:"1 Jul 2026" },
+  { tail:"5Y-SBD", model:"Cessna Caravan", capacity:12,  status:"active-status", maint:"15 Jun 2026" },
+  { tail:"5Y-SBE", model:"Boeing 737-700", capacity:149, status:"grounded",      maint:"20 Apr 2026" },
+  { tail:"5Y-SBF", model:"Airbus A319",    capacity:156, status:"active-status", maint:"3 Jun 2026" },
+];
+
+const passengers = [
+  { name:"Along Paul",      passport:"R00234567", contact:"+211 92 000 1122", nationality:"South Sudanese", trips:6 },
+  { name:"Nyandeng Deng",   passport:"R00981234", contact:"+211 91 555 8890", nationality:"South Sudanese", trips:3 },
+  { name:"James Oduya",     passport:"P4471029B", contact:"+254 72 118 3345", nationality:"Kenyan",         trips:11 },
+  { name:"Grace Ayen",      passport:"R00459981", contact:"+211 95 222 6671", nationality:"South Sudanese", trips:2 },
+  { name:"Peter Lokolong",  passport:"P9012734C", contact:"+256 77 400 2291", nationality:"Ugandan",        trips:8 },
+  { name:"Achol Malual",    passport:"R00674521", contact:"+211 92 771 0044", nationality:"South Sudanese", trips:4 },
+];
+
+const trackingLabel = { scheduled:"Scheduled", boarding:"Boarding", delayed:"Delayed", inair:"In Air", landed:"Landed", cancelled:"Cancelled" };
+const trackingProgress = { scheduled:15, boarding:35, delayed:25, inair:70, landed:100, cancelled:0 };
+const trackingAssignments = ["scheduled","boarding","delayed","inair","landed","inair","scheduled","boarding","inair","landed","scheduled","boarding"];
+
+const statusLabel = { ontime:"On Time", boarding:"Boarding", delayed:"Delayed",
+  "active-status":"Active", maintenance:"Maintenance", grounded:"Grounded",
+  paid:"Paid", pending:"Pending", failed:"Failed" };
+
+/* =====================================================================
+   MODE SWITCHING (Operator Console <-> Customer Website)
+===================================================================== */
+function goToMode(mode){
+  document.querySelectorAll('.site-mode').forEach(m => m.classList.remove('active'));
+  document.getElementById(mode + 'Mode').classList.add('active');
+  window.scrollTo(0,0);
+}
+document.getElementById('goToCustomerBtn').addEventListener('click', () => goToMode('customer'));
+document.getElementById('goToOperatorBtn').addEventListener('click', () => goToMode('operator'));
+
+/* =====================================================================
+   OPERATOR: NAV SWITCHING
+===================================================================== */
+document.querySelectorAll('#operatorMode .nav-item[data-view]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('#operatorMode .nav-item[data-view]').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('#operatorMode .view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + item.dataset.view).classList.add('active');
+    const view = item.dataset.view;
+    if(view === 'dashboard') renderDashboard();
+    if(view === 'pricing') renderPricing();
+    if(view === 'tracking') renderTracking();
+    if(view === 'bookings') renderBookings();
+    if(view === 'flights'){ renderFlights(); updateFlightStats(); }
+  });
+});
+
+/* ---------------- FLIGHTS: RENDER + CRUD ---------------- */
+function renderFlights(list = flights){
+  const body = document.getElementById('flightBody');
+  if(list.length === 0){ body.innerHTML = `<tr><td colspan="5"><div class="empty-state">No flights match your search.</div></td></tr>`; return; }
+  body.innerHTML = list.map(f => `
+    <tr>
+      <td class="flight-no">${f.no}</td>
+      <td><div class="route">${f.from} <span class="arrow">→</span> ${f.to}</div><span class="duration">${f.dur}</span></td>
+      <td>${f.time}</td>
+      <td><span class="badge ${f.status}"><span class="dot"></span>${statusLabel[f.status]}</span></td>
+      <td class="row-actions"><button onclick="openFlightModal('${f.no}')">Edit</button><button class="danger" onclick="deleteFlight('${f.no}')">Delete</button></td>
+    </tr>`).join('');
+}
+function updateFlightStats(){
+  const total = flights.length;
+  const delayed = flights.filter(f => f.status === 'delayed').length;
+  const onTimePct = total ? Math.round(((total - delayed) / total) * 100) : 0;
+  flapCounter('flap-total', total, String(total).length || 1);
+  flapCounter('flap-ontime', onTimePct, 2);
+  flapCounter('flap-fleet', fleet.filter(a => a.status === 'active-status').length, 1);
+  flapCounter('flap-delayed', delayed, 1);
+  document.getElementById('delta-total').textContent = `${total} scheduled across the network`;
+  document.getElementById('delta-delayed').textContent = delayed ? flights.filter(f => f.status === 'delayed').map(f => f.no).join(', ') : 'No delays right now';
+}
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  renderFlights(flights.filter(f => f.no.toLowerCase().includes(q) || f.from.toLowerCase().includes(q) || f.to.toLowerCase().includes(q)));
+});
+
+let editingFlightNo = null;
+const flightModalOverlay = document.getElementById('flightModalOverlay');
+const flightForm = document.getElementById('flightForm');
+function openFlightModal(no = null){
+  editingFlightNo = no;
+  const title = document.getElementById('flightModalTitle');
+  if(no){
+    const f = flights.find(x => x.no === no);
+    title.textContent = `Edit Flight — ${f.no}`;
+    document.getElementById('f_no').value = f.no; document.getElementById('f_no').disabled = true;
+    document.getElementById('f_from').value = f.from;
+    document.getElementById('f_to').value = f.to;
+    document.getElementById('f_time').value = f.time;
+    document.getElementById('f_dur').value = f.dur;
+    document.getElementById('f_status').value = f.status;
+  } else {
+    title.textContent = 'Add Flight'; flightForm.reset(); document.getElementById('f_no').disabled = false;
+  }
+  flightModalOverlay.classList.add('open');
+}
+function closeFlightModal(){ flightModalOverlay.classList.remove('open'); editingFlightNo = null; }
+document.getElementById('addFlightBtn').addEventListener('click', () => openFlightModal());
+document.getElementById('cancelFlightBtn').addEventListener('click', closeFlightModal);
+flightModalOverlay.addEventListener('click', (e) => { if(e.target === flightModalOverlay) closeFlightModal(); });
+flightForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const data = {
+    no: document.getElementById('f_no').value.trim().toUpperCase(),
+    from: document.getElementById('f_from').value.trim().toUpperCase(),
+    to: document.getElementById('f_to').value.trim().toUpperCase(),
+    time: document.getElementById('f_time').value,
+    dur: document.getElementById('f_dur').value.trim(),
+    status: document.getElementById('f_status').value,
+  };
+  if(editingFlightNo){
+    const idx = flights.findIndex(f => f.no === editingFlightNo);
+    data.eco = flights[idx].eco; data.biz = flights[idx].biz; data.first = flights[idx].first;
+    flights[idx] = data;
+  } else {
+    if(flights.some(f => f.no === data.no)){ alert('A flight with this number already exists.'); return; }
+    data.eco = 200; data.biz = 450; data.first = 850; // default fares for new flights, editable in Dynamic Pricing
+    flights.push(data);
+  }
+  renderFlights(); updateFlightStats(); populateAirportSelects(); renderDestinations(); renderDeals(); closeFlightModal();
+});
+function deleteFlight(no){
+  if(!confirm(`Delete flight ${no}? This can't be undone.`)) return;
+  flights = flights.filter(f => f.no !== no);
+  renderFlights(); updateFlightStats(); populateAirportSelects(); renderDestinations(); renderDeals();
+}
+
+/* ---------------- FLEET ---------------- */
+function renderFleet(list = fleet){
+  const body = document.getElementById('fleetBody');
+  if(list.length === 0){ body.innerHTML = `<tr><td colspan="5"><div class="empty-state">No aircraft match your search.</div></td></tr>`; return; }
+  body.innerHTML = list.map(a => `
+    <tr><td class="flight-no">${a.tail}</td><td>${a.model}</td><td>${a.capacity} seats</td>
+    <td><span class="badge ${a.status}"><span class="dot"></span>${statusLabel[a.status]}</span></td><td>${a.maint}</td></tr>`).join('');
+  document.getElementById('fleetCountLabel').textContent = fleet.length;
+}
+document.getElementById('fleetSearchInput').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  renderFleet(fleet.filter(a => a.tail.toLowerCase().includes(q) || a.model.toLowerCase().includes(q)));
+});
+
+/* ---------------- BOOKINGS (shared with customer site) ---------------- */
+function renderBookings(list = bookings){
+  const body = document.getElementById('bookingBody');
+  if(list.length === 0){ body.innerHTML = `<tr><td colspan="7"><div class="empty-state">No bookings match your search.</div></td></tr>`; return; }
+  body.innerHTML = list.map(b => `
+    <tr>
+      <td class="flight-no">${b.ref}</td><td>${b.name}</td><td>${b.flightNo}</td><td>${b.seat}</td>
+      <td>$${b.amount}</td><td><span class="badge ${b.payment}"><span class="dot"></span>${statusLabel[b.payment]}</span></td>
+      <td>${b.source}</td>
+    </tr>`).join('');
+  document.getElementById('bookingCountLabel').textContent = bookings.length;
+}
+document.getElementById('bookingSearchInput').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  renderBookings(bookings.filter(b => b.name.toLowerCase().includes(q) || b.flightNo.toLowerCase().includes(q)));
+});
+
+/* ---------------- PASSENGERS ---------------- */
+function renderPassengers(list = passengers){
+  const body = document.getElementById('passengerBody');
+  if(list.length === 0){ body.innerHTML = `<tr><td colspan="5"><div class="empty-state">No passengers match your search.</div></td></tr>`; return; }
+  body.innerHTML = list.map(p => `<tr><td>${p.name}</td><td class="flight-no">${p.passport}</td><td>${p.contact}</td><td>${p.nationality}</td><td>${p.trips} trips</td></tr>`).join('');
+  document.getElementById('passengerCountLabel').textContent = passengers.length;
+}
+document.getElementById('passengerSearchInput').addEventListener('input', (e) => {
+  const q = e.target.value.toLowerCase();
+  renderPassengers(passengers.filter(p => p.name.toLowerCase().includes(q) || p.passport.toLowerCase().includes(q)));
+});
+
+/* ---------------- PRICING ---------------- */
+function renderPricing(){
+  const body = document.getElementById('pricingBody');
+  body.innerHTML = flights.map(f => `
+    <tr>
+      <td class="flight-no">${f.no}</td>
+      <td><input class="price-input" type="number" value="${f.eco}" onchange="updateFare('${f.no}','eco',this.value)"></td>
+      <td><input class="price-input" type="number" value="${f.biz}" onchange="updateFare('${f.no}','biz',this.value)"></td>
+      <td><input class="price-input" type="number" value="${f.first}" onchange="updateFare('${f.no}','first',this.value)"></td>
+      <td><input class="price-input" type="number" value="1.15" step="0.05"></td>
+      <td><input class="price-input" type="number" value="1.35" step="0.05"></td>
+    </tr>`).join('');
+  document.getElementById('pricingCountLabel').textContent = flights.length;
+}
+function updateFare(no, key, value){
+  const f = flights.find(x => x.no === no);
+  if(f) f[key] = parseInt(value) || 0;
+}
+
+/* ---------------- TRACKING ---------------- */
+function renderTracking(){
+  const body = document.getElementById('trackingBody');
+  body.innerHTML = flights.map((f, i) => {
+    const stage = trackingAssignments[i % trackingAssignments.length];
+    const pct = trackingProgress[stage];
+    const badgeClass = stage === 'inair' || stage === 'landed' ? 'ontime' : (stage === 'delayed' || stage === 'cancelled' ? 'delayed' : 'boarding');
+    return `<tr><td class="flight-no">${f.no}</td><td><div class="route">${f.from} <span class="arrow">→</span> ${f.to}</div></td>
+      <td><span class="badge ${badgeClass}"><span class="dot"></span>${trackingLabel[stage]}</span></td>
+      <td><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></td></tr>`;
+  }).join('');
+}
+
+/* ---------------- REPORTS (live, computed from actual bookings) ---------------- */
+function renderReports(){
+  const today = daysAgo(0);
+  const now = new Date();
+  const thisMonth = now.toISOString().slice(0,7);
+
+  const dailyBookings = bookings.filter(b => b.date === today);
+  const monthlyBookings = bookings.filter(b => b.date.slice(0,7) === thisMonth);
+  const monthlyRevenue = monthlyBookings.reduce((sum,b) => sum + b.amount, 0);
+
+  const routeCounts = {};
+  bookings.forEach(b => {
+    const f = flights.find(fl => fl.no === b.flightNo);
+    if(!f) return;
+    const key = `${f.from} → ${f.to}`;
+    routeCounts[key] = (routeCounts[key] || 0) + 1;
+  });
+  const topRoutes = Object.entries(routeCounts).sort((a,b) => b[1]-a[1]).slice(0,3);
+
+  const reportsData = [
+    {
+      icon:"📅", title:"Daily Bookings",
+      stat:`${dailyBookings.length} today`,
+      desc: dailyBookings.length
+        ? `${dailyBookings.length} booking${dailyBookings.length===1?'':'s'} recorded today, ${dailyBookings.filter(b=>b.source==='Website').length} from the website and ${dailyBookings.filter(b=>b.source==='Operator').length} entered by operators.`
+        : `No bookings recorded yet today. New website bookings are logged here the moment a customer confirms.`
+    },
+    {
+      icon:"💰", title:"Monthly Revenue",
+      stat:`$${monthlyRevenue.toLocaleString()}`,
+      desc:`From ${monthlyBookings.length} booking${monthlyBookings.length===1?'':'s'} this month across all cabins and payment types.`
+    },
+    {
+      icon:"🌍", title:"Popular Routes",
+      stat: topRoutes.length ? topRoutes[0][0] : "—",
+      desc: topRoutes.length
+        ? topRoutes.map(([route,count]) => `${route} (${count})`).join(' · ')
+        : `No booking history yet to rank routes.`
+    },
+    {
+      icon:"🛩", title:"Aircraft Utilization",
+      stat:`${fleet.filter(a=>a.status==='active-status').length}/${fleet.length} active`,
+      desc:`${fleet.filter(a=>a.status==='maintenance').length} in maintenance, ${fleet.filter(a=>a.status==='grounded').length} grounded, based on current fleet status.`
+    },
+  ];
+
+  document.getElementById('reportsCards').innerHTML = reportsData.map(r => `
+    <div class="report-card">
+      <div class="ric">${r.icon}</div>
+      <h4>${r.title}</h4>
+      <div style="font-family:'Space Grotesk', sans-serif; font-size:20px; font-weight:700; color:var(--indigo);">${r.stat}</div>
+      <p>${r.desc}</p>
+      <div class="export-row">
+        <button onclick="alert('Exporting ${r.title} as PDF…')">PDF</button>
+        <button onclick="alert('Exporting ${r.title} as Excel…')">Excel</button>
+        <button onclick="alert('Exporting ${r.title} as CSV…')">CSV</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ---------------- DASHBOARD ---------------- */
+function renderDashboard(){
+  const totalFlights = flights.length;
+  const activeFleet = fleet.filter(a => a.status === 'active-status').length;
+  const revenue = bookings.reduce((sum, b) => sum + b.amount, 0);
+  flapCounter('dash-flap-total', totalFlights, String(totalFlights).length || 1);
+  flapCounter('dash-flap-bookings', bookings.length, String(bookings.length).length || 1);
+  flapCounter('dash-flap-fleet', activeFleet, 1);
+  flapCounter('dash-flap-revenue', revenue, String(revenue).length);
+  const counts = { ontime:0, boarding:0, delayed:0 };
+  flights.forEach(f => counts[f.status]++);
+  document.getElementById('dashStatusSummary').outerHTML = `
+    <div id="dashStatusSummary" style="display:flex; gap:14px; padding:20px 22px; flex-wrap:wrap;">
+      <span class="badge ontime"><span class="dot"></span>${counts.ontime} On Time</span>
+      <span class="badge boarding"><span class="dot"></span>${counts.boarding} Boarding</span>
+      <span class="badge delayed"><span class="dot"></span>${counts.delayed} Delayed</span>
+    </div>`;
+}
+
+/* ---------------- SPLIT-FLAP COUNTER ---------------- */
+function flapCounter(elId, targetNumber, digits){
+  const el = document.getElementById(elId);
+  if(!el) return;
+  el.innerHTML = '';
+  const flapEls = [];
+  for(let i=0;i<digits;i++){ const d = document.createElement('div'); d.className = 'flap'; d.textContent = '0'; el.appendChild(d); flapEls.push(d); }
+  const targetStr = String(targetNumber).padStart(digits,'0');
+  flapEls.forEach((flapEl, idx) => {
+    let current = 0; const target = parseInt(targetStr[idx]);
+    const spin = setInterval(() => { flapEl.textContent = current; if(current === target){ clearInterval(spin); } current = (current + 1) % 10; }, 60 + idx*25);
+  });
+}
+
+/* =====================================================================
+   CUSTOMER SITE: WIDGET TAB SWITCHING
+===================================================================== */
+function switchWidgetTab(tab){
+  document.querySelectorAll('.wtab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.wtab-btn[data-wtab="${tab}"]`).classList.add('active');
+  document.querySelectorAll('.wtab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('wtab-' + tab).classList.add('active');
+  document.querySelectorAll('.main-nav-links a').forEach(a => a.classList.remove('mnav-active'));
+  document.getElementById('widgetPageAnchor')?.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+document.querySelectorAll('.wtab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchWidgetTab(btn.dataset.wtab));
+});
+document.getElementById('navBookLink').addEventListener('click', () => { switchWidgetTab('book'); document.getElementById('navBookLink').classList.add('mnav-active'); });
+document.getElementById('navBookNowBtn').addEventListener('click', () => switchWidgetTab('book'));
+document.getElementById('navCheckinLink').addEventListener('click', () => switchWidgetTab('checkin'));
+document.getElementById('navStatusLink').addEventListener('click', () => switchWidgetTab('status'));
+document.getElementById('utilManageLink').addEventListener('click', () => switchWidgetTab('checkin'));
+document.getElementById('footManageLink').addEventListener('click', () => switchWidgetTab('checkin'));
+document.getElementById('footCheckinLink').addEventListener('click', () => switchWidgetTab('checkin'));
+document.getElementById('footStatusLink').addEventListener('click', () => switchWidgetTab('status'));
+document.getElementById('navDestinationsLink').addEventListener('click', () => {
+  document.getElementById('destGrid').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+document.getElementById('navDealsLink').addEventListener('click', () => {
+  document.getElementById('dealsGrid').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+document.getElementById('navRewardsLink').addEventListener('click', () => {
+  document.getElementById('rewardsSection').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+document.getElementById('utilRewardsLink').addEventListener('click', () => {
+  document.getElementById('rewardsSection').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+document.getElementById('utilHelpLink').addEventListener('click', () => {
+  document.getElementById('helpSection').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+
+/* ---------------- CUSTOMER: SUDAIROPS REWARDS LOOKUP ---------------- */
+const tiers = [
+  { name:"Bronze",   min:0,     max:999,    badge:"🥉" },
+  { name:"Silver",   min:1000,  max:4999,   badge:"🥈" },
+  { name:"Gold",     min:5000,  max:14999,  badge:"🥇" },
+  { name:"Platinum", min:15000, max:Infinity, badge:"💎" },
+];
+function tierForPoints(pts){
+  return tiers.find(t => pts >= t.min && pts <= t.max);
+}
+document.getElementById('rewardsLookupBtn').addEventListener('click', () => {
+  const ref = document.getElementById('r_ref').value.trim().toUpperCase();
+  const lastname = document.getElementById('r_lastname').value.trim();
+  const errorEl = document.getElementById('rewardsError');
+  const resultEl = document.getElementById('rewardsResult');
+
+  const found = bookings.find(b => b.ref === ref && (b.lastname.toLowerCase() === lastname.toLowerCase() || b.name.toLowerCase().includes(lastname.toLowerCase())));
+  if(!found){
+    errorEl.classList.add('show');
+    resultEl.innerHTML = '';
+    return;
+  }
+  errorEl.classList.remove('show');
+
+  // Points = total spend across every booking under this passenger's name
+  const allBookings = bookings.filter(b => b.name.toLowerCase() === found.name.toLowerCase());
+  const points = allBookings.reduce((sum,b) => sum + b.amount, 0) * 1; // 1 point per $1
+  const tier = tierForPoints(points);
+  const nextTier = tiers[tiers.indexOf(tier) + 1];
+  const progressPct = nextTier ? Math.min(100, Math.round((points - tier.min) / (nextTier.min - tier.min) * 100)) : 100;
+
+  resultEl.innerHTML = `
+    <div class="points-card">
+      <div style="font-size:12px; color:var(--ink-soft);">${found.name}</div>
+      <div class="pts">${points.toLocaleString()} pts</div>
+      <div class="tier-badge">${tier.badge} ${tier.name} Member</div>
+      <div class="points-progress"><div class="points-progress-fill" style="width:${progressPct}%"></div></div>
+      <div class="points-next">${nextTier ? `${(nextTier.min - points).toLocaleString()} pts to reach ${nextTier.name}` : `You're at our highest tier — thank you for flying with us!`}</div>
+    </div>`;
+});
+
+/* ---------------- CUSTOMER: HELP CENTRE FAQ ---------------- */
+const faqs = [
+  { q:"How much baggage can I check in?", a:"Economy passengers get 1 checked bag up to 23kg. Business gets 2 bags up to 32kg each, and First class gets 3 bags up to 32kg each. Extra baggage can be purchased at check-in." },
+  { q:"Can I change or cancel my booking?", a:"Yes — Economy tickets can be changed for a fee up to 3 hours before departure. Business and First tickets include one free date change. Cancellations are refundable minus a service fee, depending on fare type." },
+  { q:"When does online check-in open?", a:"Online check-in opens 24 hours before your scheduled departure and closes 90 minutes before the flight. You can check in from the Check-in tab above using your booking reference and last name." },
+  { q:"What payment methods do you accept?", a:"We accept major debit and credit cards, mobile money, and bank transfer for corporate bookings. All payments are processed securely at the time of booking." },
+  { q:"How do I earn SudAirOps Rewards points?", a:"You automatically earn 1 point for every $1 spent on any SudAirOps booking. Points accumulate across all your bookings under the same passenger name and unlock better tiers as you fly more." },
+  { q:"What happens if my flight is delayed?", a:"You can track real-time status from the Flight Status tab above. For significant delays, our team will reach out via the email or phone number provided at booking." },
+];
+function renderFaqs(){
+  document.getElementById('faqList').innerHTML = faqs.map((f,i) => `
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFaq(${i})"><span>${f.q}</span><span class="chev">⌄</span></div>
+      <div class="faq-a"><p>${f.a}</p></div>
+    </div>`).join('');
+}
+function toggleFaq(i){
+  document.getElementById('faq-' + i).classList.toggle('open');
+}
+renderFaqs();
+
+/* ---------------- FOOTER: INFO MODAL (Company / Legal / Baggage) ---------------- */
+const infoContent = {
+  about:{
+    title:"About SudAirOps",
+    body:`<p>SudAirOps was founded to connect South Sudan and the wider East African region to the rest of the world — reliably, affordably, and with an operations team that never loses sight of the passenger. Our name reflects exactly that: connecting skies, and simplifying everything that happens behind the scenes to make it possible.</p>
+    <p>From our hub in Juba, we operate regional routes across East Africa alongside long-haul connections through major global gateways, serving both leisure travelers and the business community that keeps the region moving.</p>
+    <p>Every part of this experience — from booking to boarding — is built around one idea: fly with trust.</p>`
+  },
+  careers:{
+    title:"Careers at SudAirOps",
+    body:`<p>We're building a team of people who care about doing right by every passenger who flies with us — from flight operations and customer experience to engineering and finance.</p>
+    <p>Open roles are typically posted across Flight Operations, Ground Services, Customer Support, and Corporate teams based in Juba, with regional roles opening as our network grows.</p>
+    <p>Interested candidates can reach out via <strong>careers@sudairops.example</strong> with their CV and area of interest.</p>`
+  },
+  newsroom:{
+    title:"Newsroom",
+    body:`<p><strong>SudAirOps expands regional network</strong> — New routes connecting Juba to additional East African cities are under evaluation as part of our regional growth plan.</p>
+    <p><strong>SudAirOps Rewards loyalty program launches</strong> — Passengers can now earn points on every booking and unlock tier-based benefits including priority boarding and lounge access.</p>
+    <p><strong>Online check-in and live flight tracking now available</strong> — Passengers can check in and track their flight status directly from the SudAirOps website.</p>`
+  },
+  sustainability:{
+    title:"Sustainability at SudAirOps",
+    body:`<p>We're committed to reducing the environmental footprint of regional air travel while continuing to serve communities that depend on us for connectivity.</p>
+    <p>Our approach focuses on fleet efficiency, optimized flight routing to reduce fuel burn, and supporting local community initiatives in the regions we serve.</p>
+    <p>We'll share more detailed sustainability commitments and targets as our program matures.</p>`
+  },
+  baggage:{
+    title:"Baggage Policy",
+    body:`<p><strong>Economy:</strong> 1 checked bag up to 23kg, plus 1 cabin bag up to 7kg.</p>
+    <p><strong>Business:</strong> 2 checked bags up to 32kg each, plus 1 cabin bag and 1 personal item.</p>
+    <p><strong>First:</strong> 3 checked bags up to 32kg each, plus 1 cabin bag and 1 personal item.</p>
+    <p>Additional or overweight baggage can be purchased at check-in or at the airport, subject to availability. Restricted and hazardous items are not permitted in checked or cabin baggage.</p>`
+  },
+  conditions:{
+    title:"Conditions of Carriage",
+    body:`<p>By booking a flight with SudAirOps, passengers agree to our conditions of carriage, which govern ticket validity, check-in deadlines, boarding requirements, denied boarding, delays, and passenger conduct on board.</p>
+    <p>Tickets are non-transferable and valid only for the passenger named on the booking. Fare rules, including change and cancellation terms, vary by cabin class and are shown at the time of booking.</p>
+    <p>Full terms are available on request from our Support team.</p>`
+  },
+  privacy:{
+    title:"Privacy Policy",
+    body:`<p>SudAirOps collects the information necessary to process bookings, check-ins, and customer support requests, including passenger names, contact details, passport information, and payment details.</p>
+    <p>We do not sell passenger data to third parties. Information is retained only as long as necessary to fulfill bookings, meet legal and regulatory obligations, and support the SudAirOps Rewards program.</p>
+    <p>Passengers may request access to, correction of, or deletion of their personal data by contacting our Support team.</p>`
+  },
+  cookie:{
+    title:"Cookie Policy",
+    body:`<p>Our website uses essential cookies to keep you signed into your booking session and remember preferences like currency and language.</p>
+    <p>We may also use analytics cookies to understand how the site is used, helping us improve the booking and check-in experience over time.</p>
+    <p>You can control or disable cookies through your browser settings, though some site features may not function correctly without them.</p>`
+  },
+};
+function openInfoModal(key){
+  const info = infoContent[key];
+  document.getElementById('infoModalTitle').textContent = info.title;
+  document.getElementById('infoModalBody').innerHTML = info.body;
+  document.getElementById('infoModalOverlay').classList.add('open');
+}
+document.getElementById('closeInfoModalBtn').addEventListener('click', () => {
+  document.getElementById('infoModalOverlay').classList.remove('open');
+});
+document.getElementById('infoModalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'infoModalOverlay') document.getElementById('infoModalOverlay').classList.remove('open');
+});
+document.getElementById('footAboutLink').addEventListener('click', () => openInfoModal('about'));
+document.getElementById('footCareersLink').addEventListener('click', () => openInfoModal('careers'));
+document.getElementById('footNewsroomLink').addEventListener('click', () => openInfoModal('newsroom'));
+document.getElementById('footSustainabilityLink').addEventListener('click', () => openInfoModal('sustainability'));
+document.getElementById('footBaggageLink').addEventListener('click', () => openInfoModal('baggage'));
+document.getElementById('footConditionsLink').addEventListener('click', () => openInfoModal('conditions'));
+document.getElementById('footPrivacyLink').addEventListener('click', () => openInfoModal('privacy'));
+document.getElementById('footCookieLink').addEventListener('click', () => openInfoModal('cookie'));
+
+/* ---------------- CUSTOMER: DESTINATIONS & DEALS ---------------- */
+const cityNames = {
+  JFK:"New York", LHR:"London", DXB:"Dubai", SIN:"Singapore", CDG:"Paris",
+  FRA:"Frankfurt", HKG:"Hong Kong", NRT:"Tokyo", LAX:"Los Angeles",
+  JUB:"Juba", NBO:"Nairobi", KLA:"Kampala"
+};
+const destGradients = [
+  "linear-gradient(140deg,#1E4FD6,#3B9FE0)", "linear-gradient(140deg,#0A1440,#1E4FD6)",
+  "linear-gradient(140deg,#22B8A6,#1E4FD6)", "linear-gradient(140deg,#3B9FE0,#22B8A6)",
+  "linear-gradient(140deg,#E2694F,#1E4FD6)", "linear-gradient(140deg,#122868,#3B9FE0)"
+];
+function renderDestinations(){
+  const destCodes = [...new Set(flights.map(f => f.to))];
+  document.getElementById('destGrid').innerHTML = destCodes.map((code, i) => {
+    const cheapest = Math.min(...flights.filter(f => f.to === code).map(f => f.eco));
+    return `
+    <div class="dest-card" style="background:${destGradients[i % destGradients.length]}" onclick="prefillSearch('${code}')">
+      <div class="code">${code}</div>
+      <div><div class="city">${cityNames[code] || code}</div><div class="from">from $${cheapest}</div></div>
+    </div>`;
+  }).join('');
+}
+function renderDeals(){
+  const seen = new Set();
+  const deals = flights.filter(f => {
+    const key = f.from + f.to;
+    if(seen.has(key)) return false;
+    seen.add(key); return true;
+  }).sort((a,b) => a.eco - b.eco).slice(0,6);
+  document.getElementById('dealsGrid').innerHTML = deals.map(f => `
+    <div class="deal-card">
+      <div class="droute">${cityNames[f.from]||f.from} <span class="arrow">→</span> ${cityNames[f.to]||f.to}</div>
+      <div style="font-size:11.5px; color:var(--ink-soft); margin-bottom:10px;">${f.no} · ${f.dur}</div>
+      <div class="dprice">$${f.eco}<span>Economy, one-way</span></div>
+      <button class="btn-primary" onclick="prefillSearch('${f.from}','${f.to}')">Select Flight</button>
+    </div>`).join('');
+}
+function prefillSearch(from, to){
+  if(from) fromSelect.value = from;
+  if(to) toSelect.value = to;
+  switchWidgetTab('book');
+}
+
+/* ---------------- CUSTOMER: FLIGHT STATUS LOOKUP ---------------- */
+document.getElementById('statusLookupBtn').addEventListener('click', () => {
+  const no = document.getElementById('status_no').value.trim().toUpperCase();
+  const flight = flights.find(f => f.no === no);
+  const resultEl = document.getElementById('statusResult');
+  if(!flight){
+    resultEl.innerHTML = `<div class="empty-state">Flight not found. Double check the flight number and try again.</div>`;
+    return;
+  }
+  const idx = flights.indexOf(flight);
+  const stage = trackingAssignments[idx % trackingAssignments.length];
+  const badgeClass = stage === 'inair' || stage === 'landed' ? 'ontime' : (stage === 'delayed' || stage === 'cancelled' ? 'delayed' : 'boarding');
+  resultEl.innerHTML = `
+    <div class="flight-card">
+      <div>
+        <div class="fno">${flight.no}</div>
+        <div class="froute">${flight.from} <span class="arrow">→</span> ${flight.to}</div>
+        <div class="meta">Departs ${flight.time} · ${flight.dur}</div>
+      </div>
+      <span class="badge ${badgeClass}"><span class="dot"></span>${trackingLabel[stage]}</span>
+    </div>
+    <div class="progress-track" style="width:100%; margin-top:14px;"><div class="progress-fill" style="width:${trackingProgress[stage]}%"></div></div>
+  `;
+});
+
+/* ---------------- CUSTOMER: AIRPORT SELECTS ---------------- */
+const fromSelect = document.getElementById('s_from');
+const toSelect = document.getElementById('s_to');
+function populateAirportSelects(){
+  const airports = [...new Set(flights.flatMap(f => [f.from, f.to]))].sort();
+  const prevFrom = fromSelect.value, prevTo = toSelect.value;
+  fromSelect.innerHTML = ''; toSelect.innerHTML = '';
+  airports.forEach(a => {
+    fromSelect.innerHTML += `<option value="${a}">${a}</option>`;
+    toSelect.innerHTML += `<option value="${a}">${a}</option>`;
+  });
+  if(airports.includes(prevFrom)) fromSelect.value = prevFrom;
+  if(airports.includes(prevTo)) toSelect.value = prevTo; else toSelect.selectedIndex = Math.min(1, airports.length-1);
+}
+populateAirportSelects();
+document.getElementById('s_date').valueAsDate = new Date();
+
+/* ---------------- CUSTOMER: BOOKING FLOW ---------------- */
+let selectedFlight = null;
+let selectedCabin = 'Economy';
+function showStep(step){
+  ['searchStep','resultsStep','passengerStep','confirmationStep'].forEach(id => {
+    document.getElementById(id).style.display = (id === step) ? '' : 'none';
+  });
+}
+document.getElementById('searchFlightsBtn').addEventListener('click', () => {
+  const from = fromSelect.value, to = toSelect.value;
+  const matches = flights.filter(f => f.from === from && f.to === to);
+  const pool = matches.length ? matches : flights;
+  const list = document.getElementById('resultsList');
+  if(pool.length === 0){
+    list.innerHTML = `<div class="empty-state">No flights found for that route yet. Try a different origin or destination.</div>`;
+  } else {
+    list.innerHTML = pool.map(f => `
+      <div class="flight-card">
+        <div><div class="fno">${f.no}</div><div class="froute">${f.from} <span class="arrow">→</span> ${f.to}</div><div class="meta">Departs ${f.time} · ${f.dur}</div></div>
+        <div style="text-align:right;"><div class="price">$${f.eco}<span>Economy from</span></div></div>
+        <button class="btn-primary" onclick="selectFlight('${f.no}')">Select</button>
+      </div>`).join('');
+  }
+  showStep('resultsStep');
+});
+document.getElementById('backToSearchBtn').addEventListener('click', () => showStep('searchStep'));
+document.getElementById('backToResultsBtn').addEventListener('click', () => showStep('resultsStep'));
+function selectFlight(no){
+  selectedFlight = flights.find(f => f.no === no);
+  document.getElementById('passengerFlightTitle').textContent = `Passenger details — ${selectedFlight.no}`;
+  document.getElementById('passengerFlightSub').textContent = `${selectedFlight.from} → ${selectedFlight.to} · Departs ${selectedFlight.time} · ${selectedFlight.dur}`;
+  showStep('passengerStep');
+}
+document.querySelectorAll('.cabin-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.cabin-opt').forEach(o => o.classList.remove('selected'));
+    opt.classList.add('selected'); selectedCabin = opt.dataset.cabin;
+  });
+});
+function genRef(){ let ref; do { ref = 'BK-' + Math.floor(1000 + Math.random()*9000); } while (bookings.some(b => b.ref === ref)); return ref; }
+function genSeat(){ const row = Math.floor(1 + Math.random()*32); const letter = 'ABCDEF'[Math.floor(Math.random()*6)]; return `${row}${letter}`; }
+
+document.getElementById('confirmBookingBtn').addEventListener('click', () => {
+  const name = document.getElementById('p_name').value.trim();
+  if(!name){ alert('Please enter the passenger name to continue.'); return; }
+  const lastname = name.split(' ').slice(-1)[0];
+  const ref = genRef();
+  const seat = genSeat();
+  const priceKey = { Economy:'eco', Business:'biz', First:'first' }[selectedCabin];
+  const price = selectedFlight[priceKey];
+
+  bookings.push({ ref, name, lastname, flightNo: selectedFlight.no, cabin: selectedCabin, seat, amount: price, payment: 'paid', source: 'Website', date: daysAgo(0) });
+  renderReports();
+  renderBookings();
+
+  document.getElementById('ticketCard').innerHTML = buildTicketHTML({ ref, name, flight: selectedFlight, cabin: selectedCabin, seat, price });
+  showStep('confirmationStep');
+});
+document.getElementById('bookAnotherBtn').addEventListener('click', () => {
+  document.getElementById('p_name').value = ''; document.getElementById('p_email').value = '';
+  document.getElementById('p_phone').value = ''; document.getElementById('p_passport').value = '';
+  showStep('searchStep');
+});
+function buildTicketHTML({ ref, name, flight, cabin, seat, price, footerLabel = 'TOTAL', footerValue = null }){
+  return `
+    <div class="ticket-main">
+      <div class="ticket-header">
+        <div><div class="ref-label">BOOKING REFERENCE</div><div class="ref">${ref}</div></div>
+        <div style="text-align:right;"><div class="ref-label">CABIN</div><div class="ref" style="color:var(--ink);">${cabin}</div></div>
+      </div>
+      <div class="ticket-route">${flight.from} <span class="arrow">✈</span> ${flight.to}</div>
+      <div style="color:var(--ink-soft); font-size:12.5px;">${name || 'Guest passenger'}</div>
+      <div class="ticket-grid">
+        <div class="item"><div class="lab">FLIGHT</div><div class="val">${flight.no}</div></div>
+        <div class="item"><div class="lab">SEAT</div><div class="val">${seat}</div></div>
+        <div class="item"><div class="lab">DEPARTS</div><div class="val">${flight.time}</div></div>
+        <div class="item"><div class="lab">DURATION</div><div class="val">${flight.dur}</div></div>
+      </div>
+    </div>
+    <div class="ticket-stub ticket-perforation ticket-dash">
+      <div class="ticket-code">${ref} · ${flight.no}</div>
+      <div style="text-align:right;">
+        <div class="ref-label" style="color:#B7C4EE;">${footerLabel}</div>
+        <div style="font-family:'Space Grotesk', sans-serif; font-size:20px; font-weight:700;">${footerValue !== null ? footerValue : '$' + price}</div>
+      </div>
+    </div>`;
+}
+
+/* ---------------- CUSTOMER: CHECK-IN FLOW ---------------- */
+document.getElementById('checkinBtn').addEventListener('click', () => {
+  const ref = document.getElementById('c_ref').value.trim().toUpperCase();
+  const lastname = document.getElementById('c_lastname').value.trim();
+  const errorEl = document.getElementById('checkinError');
+  const found = bookings.find(b => b.ref === ref && (b.lastname.toLowerCase() === lastname.toLowerCase() || b.name.toLowerCase().includes(lastname.toLowerCase())));
+  if(!found){ errorEl.classList.add('show'); return; }
+  errorEl.classList.remove('show');
+  const flight = flights.find(f => f.no === found.flightNo);
+  document.getElementById('boardingPassCard').innerHTML = buildTicketHTML({
+    ref: found.ref, name: found.name, flight, cabin: found.cabin, seat: found.seat, price: found.amount,
+    footerLabel: 'GATE', footerValue: gateFor(flight.no)
+  });
+  document.getElementById('checkinFormWrap').style.display = 'none';
+  document.getElementById('boardingPassStep').style.display = '';
+});
+function gateFor(no){ const gates = ['A2','A7','B4','B9','C1','C6','D3']; return gates[no.charCodeAt(2) % gates.length]; }
+document.getElementById('checkinAnotherBtn').addEventListener('click', () => {
+  document.getElementById('c_ref').value = ''; document.getElementById('c_lastname').value = '';
+  document.getElementById('checkinFormWrap').style.display = ''; document.getElementById('boardingPassStep').style.display = 'none';
+});
+
+/* =====================================================================
+   INIT
+===================================================================== */
+renderFlights();
+updateFlightStats();
+renderFleet();
+renderBookings();
+renderPassengers();
+renderReports();
+renderDestinations();
+renderDeals();
+</script>
+
+</body>
+</html>
